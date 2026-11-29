@@ -166,14 +166,14 @@ const function HandleEntity(
 	debug.profilebegin("HandleEntity.FireMiddleMans")
 	const verdict = FireMiddleMans(player, entity, cframe, serverClock)
 	debug.profileend()
-	if verdict == true then
-		return
-	elseif typeof(verdict) == "Vector3" then
+	if typeof(verdict) == "Vector3" then
 		-- the relayed bytes carry the position as three f32 after the u16 id and u8 flags
 		buffer.writef32(copyB, 3, verdict.X)
 		buffer.writef32(copyB, 7, verdict.Y)
 		buffer.writef32(copyB, 11, verdict.Z)
 		cframe = CFrame.new(verdict) * cframe.Rotation
+	elseif verdict then
+		return
 	end
 	local velocity = nil
 	if Config.FLAGS.SERVER_VELOCITY_FIX and entity.snapshot and entity.lastClientClock then
@@ -262,7 +262,7 @@ end
 
 	@param name The unique name of the middle man
 	@param priority The priority of the middle man ( higher priority runs first )
-	@param func The function to call. Should return true to block the update, else allow it.
+	@param func The function to call. Return true to block the update, a Vector3 to relay that position instead (rotation kept, the owner isn't moved), or false/nil to allow it.
 ]=]
 function Receiver.RegisterMiddleMan(
 	name: string,

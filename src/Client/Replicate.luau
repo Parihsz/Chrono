@@ -180,7 +180,7 @@ const function ApplyFunctionMode(
 		warn(`Chrono: INTERPOLATION_MODE function errored for entity {entity.id}: {rendered}`)
 	end
 	if ok and rendered then
-		MarkRendered(entity, snapshot, targetTime, targetCFrame)
+		MarkRendered(entity, snapshot, targetTime, primaryPart.CFrame)
 	else
 		entity._renderedVersion = nil
 	end

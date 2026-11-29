@@ -13,7 +13,7 @@ Processes incoming client updates before they're applied. Server only.
 
 - `name`: identifies the middleman.
 - `priority`: higher values run first.
-- `callback`: `(player: Player, entity: Entity, cframe: CFrame, time: number) -> boolean`. Return true to block the update, or false to allow it.
+- `callback`: `(player: Player, entity: Entity, cframe: CFrame, time: number) -> boolean|Vector3`. Return true to block the update, or false to allow it. You can also return a `Vector3` to modify the position of the update (this will not rollback the character for you use Entity.SetCFrame inside of the middle man to do so).
 
 `entity.latestCFrame` and `entity.latestTime` contain the previous accepted update.
 
