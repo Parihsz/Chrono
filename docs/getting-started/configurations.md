@@ -385,7 +385,7 @@ Return `true` if you handled the model yourself. Otherwise Chrono destroys `CUST
 
 ### Fading in and out
 
-<video src="../../assets/configurations/deload-fade.mp4" autoplay loop muted playsinline></video>
+<video src="../assets/configurations/deload-fade.mp4" autoplay loop muted playsinline></video>
 
 This fades entities in when they load and out when they deload. It uses `LocalTransparencyModifier`. The deload returns `false` once the fade finishes, so the default still hides or destroys the model.
 
