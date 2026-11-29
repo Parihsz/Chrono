@@ -89,7 +89,7 @@ Returns the interpolated CFrame at `time`. Times outside the history return the 
 
 #### `GetTargetRenderTime(entity) -> number`
 
-Returns the client's render time on the server's clock for server-owned entities, or the owner's clock for client-owned ones. Returns `-1` on the server.
+Returns the client's render time on the server's clock for server-owned entities, or the owner's clock for client-owned ones, minus the entity's render offset (see `SetRenderOffset`). Returns `-1` on the server.
 
 #### `Clear(entity) -> ()`
 
@@ -134,6 +134,10 @@ Returns the entity's client clock, or nil on the server.
 #### `SetClockBuffer(entity, buffer: number?) -> ()`
 
 Client only. Sets a per-entity buffer in seconds. `0` or less uses an automatic buffer. nil restores the type's `BUFFER`.
+
+#### `SetRenderOffset(entity, seconds: number?) -> ()`
+
+Client only. Draws the entity `seconds` back in time than its clock, without changing the clock. `0` or nil removes the offset.
 
 #### `SetBroadPhase(entity, broadPhase: Vector3?) -> ()`
 

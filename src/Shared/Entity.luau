@@ -789,12 +789,7 @@ function Entity._ApplyOwnerSmoothing(self: Entity, cframe: CFrame): CFrame
 		* cframe.Rotation
 end
 
---[=[
-	Gets the entity's client clock. First checks _clientClock then falls back to entity config
-
-	@return The client clock, or nil if no clock is available
-]=]
-function Entity.GetClock(self: Entity): Types.ClientClock?
+const function GetClock(self: Entity): Types.ClientClock?
 	if self._clientClock then
 		return self._clientClock
 	end
@@ -806,16 +801,41 @@ function Entity.GetClock(self: Entity): Types.ClientClock?
 end
 
 --[=[
-	Gets the target render time from the entity's client clock.
+	Gets the entity's client clock. First checks _clientClock then falls back to entity config
+
+	@return The client clock, or nil if no clock is available
+]=]
+function Entity.GetClock(self: Entity): Types.ClientClock?
+	return GetClock(self)
+end
+
+--[=[
+	Gets the target render time from the entity's client clock, minus its render offset.
 
 	@return The target render time, or -1 if no clock is available.
 ]=]
 function Entity.GetTargetRenderTime(self: Entity): number
-	const clock = Entity.GetClock(self)
+	const clock = GetClock(self)
 	if not clock then
 		return -1
 	end
-	return clock:GetTargetRenderTime()
+	return clock:GetTargetRenderTime() - (self._renderOffset or 0)
+end
+
+--[=[
+	Client only. Draws the entity this many seconds back.
+
+	@param seconds Seconds to draw behind the clock, 0 or more.
+]=]
+function Entity.SetRenderOffset(self: Entity, seconds: number?)
+	if IS_SERVER then
+		error("Chrono: Entity.SetRenderOffset can only be called on the client", 2)
+	end
+	if seconds ~= nil and (type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 or seconds == math.huge) then
+		error(`Chrono: Entity.SetRenderOffset expected a number of 0 or more, got {seconds}`, 2)
+	end
+	self._renderOffset = if seconds == 0 then nil else seconds
+	self._renderedVersion = nil
 end
 
 --[=[
