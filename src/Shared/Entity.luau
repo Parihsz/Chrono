@@ -489,6 +489,10 @@ const function DefaultDeload(self: Entity, model: (Model | BasePart)?)
 		return
 	end
 
+	if not model.Parent then
+		return
+	end
+
 	if LOCAL_PLAYER and model == LOCAL_PLAYER.Character then
 		return
 	end
@@ -519,6 +523,12 @@ const function RunDeload(self: Entity, reason: Types.DeloadReason)
 		if not ok then
 			Warn.high("DELOAD_FUNCTION errored for", self, handled)
 		elseif handled == true then
+			return
+		end
+		
+		const current = Holder.GetEntityFromId(self.id)
+		--edge case in case the deload function yields
+		if current and current.model == model then
 			return
 		end
 	end
@@ -576,7 +586,11 @@ function Entity._Deload(self: Entity, reason: Types.DeloadReason)
 				CFrameLock.Unlock(primaryPart)
 			end
 		end
-		task.spawn(RunDeload, self, reason)
+		if self.entityConfig and self.entityConfig.DELOAD_FUNCTION then
+			task.spawn(RunDeload, self, reason) 
+		else
+			RunDeload(self, reason)
+		end
 	else
 		SafeDestroy(self.model)
 	end

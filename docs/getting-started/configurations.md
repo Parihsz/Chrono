@@ -335,7 +335,7 @@ end,
 ```
 
 !!! warning
-    Don't yield in the function. If you want to delay, create a new coroutine using `task.spawn` or `coroutine.wrap` The function runs every frame, so yielding will stall other entities.
+    Don't yield in the function. If you want to delay, create a new coroutine using `task.spawn` or `coroutine.wrap`. The function runs every frame, so yielding will stall other entities.
 
 
 ### Estimated velocity
@@ -372,10 +372,12 @@ chrono.Config.RegisterEntityType("Boat", {
 
 `DELOAD_FUNCTION` runs on the client when an entity is removed. It receives the entity, its model, and a reason:
 
-- `"DESTROYED"`: the entity was destroyed. For `NATIVE` models the server usually destroys the model first, so the function is skipped.
-- `"OUT_OF_RANGE"`: the entity moved past `HALF_TICK_DISTANCE`, or a replication rule filtered it out.
+- `"DESTROYED"`: the entity was destroyed. When the server destroys a `NATIVE` or `NATIVE_WITH_LOCK` entity, the model is usually removed on the client before Chrono's removal arrives, so the function isn't called.
+- `"OUT_OF_RANGE"`: the entity moved past `HALF_TICK_DISTANCE`, or a replication rule filtered it out. Only `NATIVE_WITH_LOCK` and `CUSTOM` entities leave by distance. `NATIVE` entities stay replicated at half rate however far away they are.
 
-Return `true` if you handled the model yourself. Otherwise Chrono destroys `CUSTOM` models and hides `NATIVE` models.
+The function is only called if the model is still in the game when the entity is removed.
+
+Return `true` if you handled the model yourself. Otherwise Chrono destroys `CUSTOM` models, and moves `NATIVE` and `NATIVE_WITH_LOCK` models far away and parents them to `nil`.
 
 ### Load function
 
@@ -383,13 +385,14 @@ Return `true` if you handled the model yourself. Otherwise Chrono destroys `CUST
 
 ### Fading in and out
 
-![gif](../assets/configurations/deload-fade.gif)
+<video src="../../assets/configurations/deload-fade.mp4" autoplay loop muted playsinline></video>
 
 This fades entities in when they load and out when they deload. It uses `LocalTransparencyModifier`. The deload returns `false` once the fade finishes, so the default still hides or destroys the model.
 
 ```lua
 local TweenService = game:GetService("TweenService")
-local FADE = TweenInfo.new(0.5)
+local FADE_TIME = 0.5
+local FADE = TweenInfo.new(FADE_TIME)
 
 local function getFadeParts(model: Instance): { any }
 	local parts = {}
@@ -416,13 +419,29 @@ chrono.Config.RegisterEntityType("NPC", {
 		if not model then
 			return false
 		end
-		local lastTween
 		for _, part in getFadeParts(model) do
-			lastTween = TweenService:Create(part, FADE, { LocalTransparencyModifier = 1 })
-			lastTween:Play()
+			TweenService:Create(part, FADE, { LocalTransparencyModifier = 1 }):Play()
 		end
-		if lastTween then
-			lastTween.Completed:Wait()
+		task.wait(FADE_TIME)
+		return false
+	end,
+})
+```
+
+!!! note
+    `LOAD_FUNCTION` can run while the last `DELOAD_FUNCTION` is still running, if the entity comes back mid-fade. The example handles it because a new tween on the same property cancels the old one. If your functions do something else, such as adding effects or connections, handle that overlap yourself.
+
+### Keeping models parented
+
+By default, `NATIVE_WITH_LOCK` models are parented to `nil` while out of range. If you instead want them to be parked in workspace while out of range you can:
+
+```lua
+chrono.Config.RegisterEntityType("Character", {
+	...
+	DELOAD_FUNCTION = function(entity, model, reason)
+		if reason == "OUT_OF_RANGE" and model then
+			model:PivotTo(CFrame.new(0, 1e6, 0))
+			return true
 		end
 		return false
 	end,
