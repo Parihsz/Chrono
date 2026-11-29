@@ -357,7 +357,6 @@ return {
 	RegisterEntityType = RegisterEntityType,
 	RegisterEntityModel = RegisterEntityModel,
 	FLAGS = {
-		["MODEL_STREAMING_BEHAVIOR"] = true, -- Sets NATIVE_WITH_LOCK models with Default ModelStreamingMode to Persistent on the server, warns for other non-Persistent modes
 		["CHARACTER_WAIT_DELAY"] = true, -- Waits for character to be in workspace before loading
 		["SERVER_VELOCITY_FIX"] = true, -- Fixes velocity calculation on the server when two packets are received next to each other
 		["VELOCITY_CALC_FIX"] = true, -- Fixes velocity calculation when dt is less then tickrate
