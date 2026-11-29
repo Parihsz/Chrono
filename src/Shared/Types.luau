@@ -115,6 +115,10 @@ export type InterpolationModeFunction = (
 	angularVelocity: Vector3? -- set when ESTIMATE_VELOCITY isn't NONE
 ) -> boolean?
 
+export type DeloadReason = "DESTROYED" | "OUT_OF_RANGE"
+export type DeloadFunction = (entity: Entity, model: Model | BasePart?, reason: DeloadReason) -> boolean?
+export type LoadFunction = (entity: Entity, model: Model | BasePart) -> ()
+
 export type InterpolationFunction = (
 	from: CFrame,
 	to: CFrame,
@@ -157,6 +161,8 @@ export type EntityConfig = {
 	INTERPOLATION_MODE: (INTERPOLATION_MODE | InterpolationModeFunction)?, -- defaults to DEFAULT_INTERPOLATION_MODE
 	INTERPOLATION_FUNCTION: InterpolationFunction?, -- nil uses Hermite position + CFrame:Lerp rotation
 	ESTIMATE_VELOCITY: ESTIMATE_VELOCITY?, -- defaults to "NONE"
+	DELOAD_FUNCTION: DeloadFunction?, -- nil uses the default deload behavior
+	LOAD_FUNCTION: LoadFunction?,
 	UpdateBuffer: (self: EntityConfig, buffer: number) -> ()?,
 }
 
@@ -176,6 +182,8 @@ export type EntityConfigInput = {
 	INTERPOLATION_MODE: (INTERPOLATION_MODE | InterpolationModeFunction)?, -- "CFRAME" sets CFrame directly, "BULK" batches it with BulkMoveTo, "ALIGN" drives AlignPosition/AlignOrientation, or a function
 	INTERPOLATION_FUNCTION: InterpolationFunction?, -- Interpolates between two snapshots.
 	ESTIMATE_VELOCITY: ESTIMATE_VELOCITY?,
+	DELOAD_FUNCTION: DeloadFunction?, -- Client only. Return true to skip the default deload behavior.
+	LOAD_FUNCTION: LoadFunction?, -- Client only. Runs once when the entity first has a model.
 	-- Might consider giving a config level replication rules instead of just entity
 }
 
@@ -273,6 +281,7 @@ export type Entity = {
 	modelReplicationMode: "NATIVE" | "CUSTOM"?,
 	_chronoPrimary: string?,
 	_modelHandle: InstanceHandle?, -- (Client) resolves NATIVE models that stream in late
+	_loaded: boolean?, -- (Client) LOAD_FUNCTION has run
 	_lockedCFReplication: boolean?,
 	_cfLockFailed: boolean?, -- (Client) retry the lock once the part exists
 	broadPhase: vector?,
