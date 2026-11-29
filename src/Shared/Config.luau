@@ -110,8 +110,6 @@ const ENTITY_TYPES: { [string]: Types.EntityConfig } = {
 	DEFAULT = {
 		NAME = "DEFAULT",
 		TICK_RATE = 1 / 20,
-		DEFAULT_NORMAL_TICK_DISTANCE = 5, --REMOVE BEFORE COMMIT
-		HALF_TICK_DISTANCE = 10,
 		BUFFER = 0.1, --if buffer is 0 or nil for server side entities then it will use an dynamic buffer
 	},
 	WITH_ROT = {

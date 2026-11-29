@@ -525,7 +525,7 @@ const function RunDeload(self: Entity, reason: Types.DeloadReason)
 		elseif handled == true then
 			return
 		end
-		
+
 		const current = Holder.GetEntityFromId(self.id)
 		--edge case in case the deload function yields
 		if current and current.model == model then
@@ -587,7 +587,7 @@ function Entity._Deload(self: Entity, reason: Types.DeloadReason)
 			end
 		end
 		if self.entityConfig and self.entityConfig.DELOAD_FUNCTION then
-			task.spawn(RunDeload, self, reason) 
+			task.spawn(RunDeload, self, reason)
 		else
 			RunDeload(self, reason)
 		end
