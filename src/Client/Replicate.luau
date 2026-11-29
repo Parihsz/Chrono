@@ -81,7 +81,15 @@ const function NeedsInterpolation(entity: Types.Entity): boolean
 		return true
 	end
 	const snapshot = entity.snapshot
-	if snapshot and snapshot.version == renderedVersion and not entity._ownerChangedAt then
+	-- something else may have moved the part since it was drawn settled
+	const primaryPart = Entity.GetPrimaryPart(entity)
+	if
+		snapshot
+		and snapshot.version == renderedVersion
+		and not entity._ownerChangedAt
+		and primaryPart
+		and primaryPart.CFrame == entity._renderedCFrame
+	then
 		return false
 	end
 	entity._renderedVersion = nil
@@ -96,10 +104,12 @@ end
 const function MarkRendered(
 	entity: Types.Entity,
 	snapshot: Types.Snapshot<CFrame, Vector3>,
-	targetTime: number
+	targetTime: number,
+	drawn: CFrame
 ): boolean
 	const settled = IsSettled(entity, snapshot, targetTime)
 	entity._renderedVersion = if settled then snapshot.version else nil
+	entity._renderedCFrame = if settled then drawn else nil
 	return settled
 end
 
@@ -170,7 +180,7 @@ const function ApplyFunctionMode(
 		warn(`Chrono: INTERPOLATION_MODE function errored for entity {entity.id}: {rendered}`)
 	end
 	if ok and rendered then
-		MarkRendered(entity, snapshot, targetTime)
+		MarkRendered(entity, snapshot, targetTime, targetCFrame)
 	else
 		entity._renderedVersion = nil
 	end
@@ -193,7 +203,7 @@ const function ApplyCFrameMode(
 		-- SEE in ROSS https://discord.com/channels/385151591524597761/1406041519747764374/1408085390618919104
 		primaryPart.CFrame = targetCFrame
 	end
-	const settled = MarkRendered(entity, snapshot, targetTime)
+	const settled = MarkRendered(entity, snapshot, targetTime, targetCFrame)
 	if velocityMode then
 		Velocity.Step(entity, primaryPart, targetCFrame, targetTime, settled, velocityMode)
 	end

@@ -313,6 +313,7 @@ export type Entity = {
 	_ownerChangedAt: number?, -- time when owner changed
 	_ownerSmoothing: { offset: Vector3, rotation: CFrame, start: number }?,
 	_renderedVersion: number?, -- (Client) snapshot version whose final CFrame has been drawn
+	_renderedCFrame: CFrame?, -- (Client) the CFrame drawn for _renderedVersion
 	_outofBroadPhaseTick: number?,
 
 	-- Humanoid state replication
