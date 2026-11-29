@@ -150,6 +150,14 @@ Config._WaitForLock(function()
 			end
 
 			const model = entity.model
+			-- another player owning this character (carry, grab) can relay a death the server already has, never cause one
+			if entity._player and entity._player ~= plr then
+				const humanoid: Humanoid? = model and model:FindFirstChildWhichIsA("Humanoid")
+				if humanoid and humanoid.Health <= 0 then
+					deathRemote:FireAllClients(id)
+				end
+				return
+			end
 			if model then
 				const humanoid: Humanoid? = model:FindFirstChildWhichIsA("Humanoid")
 				task.wait()
