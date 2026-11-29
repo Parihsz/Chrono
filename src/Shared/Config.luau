@@ -195,6 +195,14 @@ const function CheckEntityType(name: string, config: Types.EntityConfigInput)
 		config.INTERPOLATION_FUNCTION == nil or type(config.INTERPOLATION_FUNCTION) == "function",
 		`Chrono: entity type "{name}" INTERPOLATION_FUNCTION must be a function`
 	)
+	assert(
+		config.DELOAD_FUNCTION == nil or type(config.DELOAD_FUNCTION) == "function",
+		`Chrono: entity type "{name}" DELOAD_FUNCTION must be a function`
+	)
+	assert(
+		config.LOAD_FUNCTION == nil or type(config.LOAD_FUNCTION) == "function",
+		`Chrono: entity type "{name}" LOAD_FUNCTION must be a function`
+	)
 end
 
 --[=[
