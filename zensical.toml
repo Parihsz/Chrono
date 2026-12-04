@@ -117,7 +117,7 @@ extra_css = [
 # The path provided should be relative to the "docs_dir".
 #
 # Read more: https://zensical.org/docs/customization/#additional-javascript
-#extra_javascript = ["javascripts/extra.js"]
+extra_javascript = ["javascripts/feedback.js"]
 # ----------------------------------------------------------------------------
 # Section for configuring theme options
 # ----------------------------------------------------------------------------
@@ -134,7 +134,7 @@ extra_css = [
 # Read more:
 # - https://zensical.org/docs/customization/#extending-the-theme
 #
-#custom_dir = "docs/overrides"
+custom_dir = "overrides"
 
 
 # With the "favicon" option you can set your own image to use as the icon
@@ -354,3 +354,45 @@ repo = "github.com/parihsz/chrono"
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/Parihsz/Chrono"
+
+# ----------------------------------------------------------------------------
+# Google Analytics (GA4)
+#
+# Read more: https://zensical.org/docs/setup/extensions/analytics/
+# ----------------------------------------------------------------------------
+[project.extra.analytics]
+provider = "google"
+property = "G-ZZM8VPXYZR"
+
+# Cookie banner.
+[project.extra.consent]
+title = "Cookie consent"
+description = """
+We use cookies to see how people use these docs and which pages need work.
+With your consent, you're helping us make the documentation better.
+"""
+actions = ["accept", "reject", "manage"]
+
+[project.extra.consent.cookies]
+github = ""
+
+[project.extra.analytics.feedback]
+title = "Was this page helpful?"
+
+[[project.extra.analytics.feedback.ratings]]
+icon = "material/emoticon-happy-outline"
+name = "This page was helpful"
+data = 2
+note = "Thanks for your feedback!"
+
+[[project.extra.analytics.feedback.ratings]]
+icon = "material/emoticon-neutral-outline"
+name = "This page was okay"
+data = 1
+note = "Thanks for your feedback!"
+
+[[project.extra.analytics.feedback.ratings]]
+icon = "material/emoticon-sad-outline"
+name = "This page was confusing"
+data = 0
+note = "Thanks for your feedback!"

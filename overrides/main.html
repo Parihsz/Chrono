@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block analytics %}
+  <script>
+    (function () {
+      var consent = __md_get("__consent");
+      if (consent) {
+        if (!consent.github) { consent.github = true; __md_set("__consent", consent); }
+        return;
+      }
+      var zone = "";
+      try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+      var europe = !zone || /^Europe\//.test(zone) ||
+        /^Atlantic\/(Azores|Canary|Faroe|Madeira|Reykjavik)$/.test(zone);
+      if (!europe) __md_set("__consent", { analytics: true, github: true });
+    })();
+  </script>
+  {{ super() }}
+{% endblock %}

@@ -27,3 +27,40 @@ h3, h4, h5, h6 {
     font-family: "Noto Serif", serif;
     font-weight: 400 !important;
 }
+
+.chrono-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-width: 36rem;
+    margin: 0.5rem auto 1.5rem;
+    font-size: 0.75rem;
+}
+
+.chrono-feedback textarea,
+.chrono-feedback input {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--md-default-fg-color--lighter);
+    border-radius: 0.2rem;
+    background: transparent;
+    color: var(--md-default-fg-color);
+    font: inherit;
+    resize: vertical;
+}
+
+.chrono-feedback textarea:focus,
+.chrono-feedback input:focus {
+    outline: none;
+    border-color: var(--md-accent-fg-color);
+}
+
+.chrono-feedback__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.3rem;
+}
+
+.chrono-feedback__status {
+    color: var(--md-default-fg-color--light);
+}
