@@ -16,7 +16,7 @@ interpolation delay.
 
 ### Replication modes
 - **Native**: Chrono runs custom replication on top of Roblox's replication. This will improve interpolation, responsiveness and allow for easy lag compensation. It uses more bandwidth, but can be drag and dropped into games without changes
-- **Native with lock**: Chrono turns off Roblox's replication for the entity. Uses less bandwidth, but some server behavior changes. For example, `Touched` no longer fires on the server. Most other Roblox features should work as usual. If something doesn't, please open an issue.
+- **Native with lock**: Chrono turns off Roblox's replication for the entity. Uses less bandwidth and lets Chrono set the server-side character CFrame for a more accurate position, but it changes some server behavior. For example, `Touched` no longer fires on the server. Most other Roblox features should work as usual. If something doesn't, please open an issue.
 - **Custom**: the server and client use separate models.
 
 ### Interpolation modes
