@@ -63,6 +63,7 @@ You can also require the config module yourself before calling `Start()`.
 | `MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER` | `300` | [Client upload limit](#client-upload-limit) |
 | `MAX_SNAPSHOT_COUNT` | `30` | [Max snapshot count](#max-snapshot-count) |
 | `CHECK_NEW_VERSION` | `true` | [Version check](#version-check) |
+| `PRINT_STARTED` | `true` | [Version check](#version-check) |
 
 ## Buffering
 
@@ -279,6 +280,8 @@ The per-frame upload cap is `MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER + owned entiti
 ## Version check
 
 `CHECK_NEW_VERSION` checks GitHub at startup and warns if a newer release exists. It requires HTTP requests. Set it to `false` to disable the check.
+
+`PRINT_STARTED` prints `Chrono <version> Started.` once `Chrono.Start` finishes. Set it to `false` to turn the print off.
 
 ## Interpolation mode
 
