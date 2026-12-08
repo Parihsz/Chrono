@@ -234,7 +234,8 @@ const function PushCFrameFor(
 		return false
 	end
 
-	const withinTeleportThreshold = entity._teleport and os.clock() - entity._teleport < 0.5
+	-- only an owning client acks a teleport, so a server owned update can't clear the window and would just get dropped
+	const withinTeleportThreshold = clientOwned and entity._teleport and os.clock() - entity._teleport < 0.5
 	if withinTeleportThreshold then
 		if teleport then
 			entity._teleport = nil
