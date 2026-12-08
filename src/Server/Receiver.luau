@@ -217,6 +217,8 @@ const function HandleEntity(
 end
 
 const TotalBytes = {}
+const DroppedSends: { [Player]: number } = {}
+const MaxBytesFor: { [Player]: number } = {}
 const function OnReceive(player: Player, data: buffer)
 	if typeof(data) ~= "buffer" or player.Parent == nil then
 		return
@@ -225,7 +227,8 @@ const function OnReceive(player: Player, data: buffer)
 	BytesReceived += buffer.len(data)
 	const maxBytes = CalculateMaxThroughputForPlayer(player)
 	if TotalBytes[player] > maxBytes then
-		Warn.medium("Player", player.Name, "exceeded max bytes per frame:", TotalBytes[player], "max:", maxBytes)
+		DroppedSends[player] = (DroppedSends[player] or 0) + 1
+		MaxBytesFor[player] = maxBytes
 		return
 	end
 	debug.profilebegin("Receiver.OnReceive")
@@ -290,6 +293,20 @@ end
 if RunService:IsServer() then
 	local lastByteCheckTime = 0
 	RunService.Heartbeat:Connect(function()
+		for player, dropped in DroppedSends do
+			Warn.medium(
+				"Player",
+				player.Name,
+				"exceeded max bytes per frame:",
+				TotalBytes[player],
+				"max:",
+				MaxBytesFor[player],
+				"dropped sends:",
+				dropped
+			)
+		end
+		table.clear(DroppedSends)
+		table.clear(MaxBytesFor)
 		table.clear(TotalBytes)
 
 		if os.clock() - lastByteCheckTime > 1 then
