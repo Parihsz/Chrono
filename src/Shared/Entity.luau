@@ -619,8 +619,9 @@ function Entity.SetModel(
 	const wasLocked = self._lockedCFReplication == true
 	SetModel(self, model, modelReplicationMode, noDestroy)
 	if IS_SERVER then
-		const toReplicate = ModelHelper.ReadyModelFromRep(self, nil)
+		const toReplicate, metaData = ModelHelper.ReadyModelFromRep(self, nil)
 		RegisterChange(self, "model", self.model, true, toReplicate or false)
+		RegisterChange(self, "_modelMetaData", metaData, true, metaData)
 		const locked = self._lockedCFReplication == true
 		RegisterChange(self, "_lockedCFReplication", locked, true)
 		CheckNetworkOwner(self, self.networkOwner)

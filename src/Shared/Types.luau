@@ -245,6 +245,7 @@ export type EntityReceivePacket = {
 	cframe: CFrame,
 	config: string?,
 	model: string | Model | BasePart | InstanceHandle?,
+	_modelMetaData: string?,
 	paused: boolean?,
 	autoUpdatePosition: boolean?,
 	isHalfTicked: boolean?,
@@ -281,6 +282,7 @@ export type Entity = {
 	modelReplicationMode: "NATIVE" | "CUSTOM"?,
 	_chronoPrimary: string?,
 	_modelHandle: InstanceHandle?, -- (Client) resolves NATIVE models that stream in late
+	_modelMetaData: string?, -- resolves NATIVE models that stream in late when SEND_LEGACY_MODEL_DATA is on
 	_loaded: boolean?, -- (Client) LOAD_FUNCTION has run
 	_lockedCFReplication: boolean?,
 	_cfLockFailed: boolean?, -- (Client) retry the lock once the part exists

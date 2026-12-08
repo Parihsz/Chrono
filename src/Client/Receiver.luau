@@ -123,6 +123,7 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 		return
 	end
 	local modelData
+	local metaData: string? = nil
 	local modelChanged = false
 	local lockValue: boolean? = nil
 	for _, pair in changes.data do
@@ -137,6 +138,8 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 		elseif key == "model" then
 			modelData = value
 			modelChanged = true -- value is nil when the model was cleared
+		elseif key == "_modelMetaData" then
+			metaData = value or nil
 		elseif key == "_player" then
 			if value then
 				Holder.SetAsCharacter(value, entity)
@@ -160,6 +163,7 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 		const model, modelType, handle = ModelHelper.CreateModelFromData(modelData)
 		Entity.SetModel(entity, model, modelType :: any)
 		entity._modelHandle = handle
+		entity._modelMetaData = metaData
 		Entity._Load(entity)
 		Entity._SetHumanoidDisabledStates(entity, entity._humanoidDisabledStates)
 		Entity._SetHumanoidState(entity, entity._humanoidState)
@@ -194,6 +198,7 @@ const function HandleNewEntity(data: Types.EntityReceivePacket)
 	entity.id = data.id
 	entity._player = data._player
 	entity._modelHandle = handle
+	entity._modelMetaData = data._modelMetaData
 	entity.paused = data.paused or false
 	entity.autoUpdatePosition = data.autoUpdatePosition or false
 	entity.isHalfTicked = data.isHalfTicked
