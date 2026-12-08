@@ -38,6 +38,8 @@ chrono.Start(ReplicatedStorage.ChronoConfig)
 
 You can also require the config module yourself before calling `Start()`.
 
+`Config.GetConfig(name)` reads a setting's current value, e.g. `Config.GetConfig("MAX_BUFFER")` to cap a lag compensation rewind.
+
 !!! warning
     - Configurations should be the same on the server and client.
     - `SetConfig` and `RegisterEntityType` error once Chrono has started. `RegisterEntityModel` and `SetWarningSeverity` work at any time.

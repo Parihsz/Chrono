@@ -369,7 +369,8 @@ return {
 	_GetEntityType = GetEntityType, --// For internal use only (kept for compatibility)
 	GetEntityType = GetEntityType,
 	_GetEntityModel = GetEntityModel,
-	_GetConfig = GetConfig,
+	_GetConfig = GetConfig, --// For internal use only (kept for compatibility)
+	GetConfig = GetConfig,
 	_Lock = Lock,
 	_WaitForLock = WaitForLock,
 	_GetBroadPhase = GetBroadPhase,
