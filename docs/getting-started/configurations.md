@@ -273,7 +273,7 @@ Lower the interval for faster distance checks, or raise the time budget to proce
 
 ## Client upload limit
 
-The per-frame upload cap is `MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER + owned entities × 21` bytes. Excess data is dropped with a warning.
+The per-frame upload cap is `MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER + owned entities × 21` bytes. Excess data is dropped with a warning, and the server fires [`Events.PlayerExceededByteLimit`](../reference/event.md#playerexceededbytelimit).
 
 ## Max snapshot count
 

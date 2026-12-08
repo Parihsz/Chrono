@@ -30,6 +30,15 @@ Signals.EntityMountChanged =
 	Signal.new() :: Signal<(entity: Types.Entity, mountParentId: number?) -> (), Types.Entity, number?>
 Events.EntityMountChanged = Signals.EntityMountChanged.Event
 
+Signals.PlayerExceededByteLimit = Signal.new() :: Signal<
+	(player: Player, bytes: number, maxBytes: number, droppedSends: number) -> (),
+	Player,
+	number,
+	number,
+	number
+>
+Events.PlayerExceededByteLimit = Signals.PlayerExceededByteLimit.Event
+
 Signals.PlayerLoaded = Signal.new() :: Signal<(player: Player) -> (), Player>
 
 Events._Signals = Signals

@@ -22,6 +22,7 @@ const Entity = require(Shared.Entity)
 const Config = require(Shared.Config)
 const ClockUnwrap = require(Shared.ClockUnwrap)
 const Stats = require(Shared.Stats).SERVER
+const Signals = require(Shared.Events)._Signals
 
 const ClientClockWrap: ClockUnwrap.Store = {}
 local BASE_MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER = 300
@@ -304,6 +305,7 @@ if RunService:IsServer() then
 				"dropped sends:",
 				dropped
 			)
+			Signals.PlayerExceededByteLimit:Fire(player, TotalBytes[player], MaxBytesFor[player], dropped)
 		end
 		table.clear(DroppedSends)
 		table.clear(MaxBytesFor)
