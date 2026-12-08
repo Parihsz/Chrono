@@ -282,7 +282,7 @@ export type Entity = {
 	modelReplicationMode: "NATIVE" | "CUSTOM"?,
 	_chronoPrimary: string?,
 	_modelHandle: InstanceHandle?, -- (Client) resolves NATIVE models that stream in late
-	_modelMetaData: string?, -- resolves NATIVE models that stream in late when SEND_LEGACY_MODEL_DATA is on
+	_modelMetaData: string?, -- (Client) fallback for _modelHandle if InstanceHandle:Get() fails (SEND_LEGACY_MODEL_DATA)
 	_loaded: boolean?, -- (Client) LOAD_FUNCTION has run
 	_lockedCFReplication: boolean?,
 	_cfLockFailed: boolean?, -- (Client) retry the lock once the part exists

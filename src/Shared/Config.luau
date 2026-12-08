@@ -358,7 +358,7 @@ return {
 	RegisterEntityType = RegisterEntityType,
 	RegisterEntityModel = RegisterEntityModel,
 	FLAGS = {
-		["SEND_LEGACY_MODEL_DATA"] = true, -- Replicates NATIVE models with the legacy tagged meta data instead of InstanceHandles.
+		["SEND_LEGACY_MODEL_DATA"] = true, -- Also sends the legacy tagged meta data with NATIVE models so clients can fall back to it if InstanceHandle:Get() fails.
 		-- Turn off once Roblox fixes InstanceHandle:Get() erroring on some Android devices (https://devforum.roblox.com/t/unexpected-error-with-instancehandlerget-and-wait/4991302)
 		["CHARACTER_WAIT_DELAY"] = true, -- Waits for character to be in workspace before loading
 		["SERVER_VELOCITY_FIX"] = true, -- Fixes velocity calculation on the server when two packets are received next to each other

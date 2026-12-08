@@ -4,7 +4,8 @@ const Holder = require(Shared.Holder)
 const Config = require(Shared.Config)
 const Types = require(Shared.Types)
 
--- Some android devices are bugged with the new instance handlers so fallback to legacy version if handlers fails if the flag is on
+-- Some android devices are bugged with the new instance handlers. When SEND_LEGACY_MODEL_DATA is on the legacy meta data is
+-- sent along with the handle, and the client falls back to it if the handle fails
 -- https://devforum.roblox.com/t/unexpected-error-with-instancehandlerget-and-wait/4991302
 const TAG = "CHRONO_MODEL_REPLICATOR"
 const CHRONO_META_NAME = "__CHRONO_MODEL_META_ID"
@@ -36,10 +37,8 @@ const function ReadyModelFromRep(
 	const replicationMode: "NATIVE" | "CUSTOM" = (entity.modelReplicationMode or "NATIVE") :: any
 
 	if replicationMode == "NATIVE" and model then
-		if Config.FLAGS.SEND_LEGACY_MODEL_DATA then
-			return model, AttachMetaData(model)
-		end
-		return InstanceHandle.new(model), nil
+		const metaData = if Config.FLAGS.SEND_LEGACY_MODEL_DATA then AttachMetaData(model) else nil
+		return InstanceHandle.new(model), metaData
 	elseif replicationMode == "CUSTOM" then
 		if modelString then
 			return modelString, nil
