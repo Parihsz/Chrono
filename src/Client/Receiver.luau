@@ -126,6 +126,7 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 	local metaData: string? = nil
 	local modelChanged = false
 	local lockValue: boolean? = nil
+	local latestCFrame: CFrame? = nil
 	for _, pair in changes.data do
 		const key = pair[1]
 		const value = pair[2]
@@ -134,7 +135,7 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 		if handler then
 			handler(entity, value)
 		elseif key == "latestCFrame" then
-			Entity.SetCFrame(entity, value)
+			latestCFrame = value
 		elseif key == "model" then
 			modelData = value
 			modelChanged = true -- value is nil when the model was cleared
@@ -157,6 +158,10 @@ const function HandleChanges(changes: { id: number, data: { { any } } })
 		else
 			Warn.high("Unhandled entity change key:", key)
 		end
+	end
+
+	if latestCFrame then
+		Entity.SetCFrame(entity, latestCFrame)
 	end
 
 	if modelChanged then

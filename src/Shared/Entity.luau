@@ -275,6 +275,7 @@ const function SetEntityNetworkOwner(self: Entity, player: Player?)
 		CheckNetworkOwner(self, prev)
 		if not IS_SERVER then
 			Entity.Clear(self)
+			self._teleport = nil
 		end
 	end
 	self.lastCheckedCFrame = nil
