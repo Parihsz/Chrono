@@ -78,8 +78,9 @@ return {
 		if IS_SERVER and Config._GetConfig("CHECK_NEW_VERSION") then
 			CheckVersion()
 		end
-		const currentVersion = Config._GetConfig("__VERSION")
-		print(`Chrono {currentVersion} Started.`)
+		if Config._GetConfig("PRINT_STARTED") then
+			print(`Chrono {Config._GetConfig("__VERSION")} Started.`)
+		end
 	end,
 
 	Started = function(callback: () -> ())
