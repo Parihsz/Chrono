@@ -6,7 +6,7 @@ Add Chrono to the `[dependencies]` section of your `wally.toml`:
 
 ```toml
 [dependencies]
-chrono = "parihsz/chrono@2.4.2"
+chrono = "parihsz/chrono@2.4.3"
 ```
 
 Then run `wally install`

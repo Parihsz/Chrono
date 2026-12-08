@@ -43,7 +43,7 @@ export type SetConfig =
 	& ("GRID_MAX_UPDATE_TIME", number) -> ()
 local LOCKED = false
 const BASE_CONFIG = {
-	__VERSION = "v2.4.2",
+	__VERSION = "v2.4.3",
 	CHECK_NEW_VERSION = true,
 	PRINT_STARTED = true,
 	MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER = 300, -- Base line value
