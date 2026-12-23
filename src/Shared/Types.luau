@@ -132,6 +132,7 @@ export type AlignDriver = {
 	part: BasePart,
 	container: Camera,
 	driverPart: BasePart,
+	targetPart: BasePart,
 	alignPosition: AlignPosition,
 	alignOrientation: AlignOrientation,
 	velocity: Vector3?,

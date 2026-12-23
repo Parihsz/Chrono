@@ -2,6 +2,7 @@ export type AlignDriver = {
 	part: BasePart,
 	container: Camera,
 	driverPart: BasePart,
+	targetPart: BasePart,
 	alignPosition: AlignPosition,
 	alignOrientation: AlignOrientation,
 	velocity: Vector3?,
@@ -51,6 +52,14 @@ const function Create(part: BasePart): AlignDriver
 	driverPart.CFrame = initCF
 	driverPart.Parent = container
 
+	const targetPart = driverPart:Clone()
+	targetPart.Name = "__CHRONO_ALIGN_TARGET"
+	targetPart.Anchored = true
+	targetPart.Parent = container
+
+	const targetAttachment = Instance.new("Attachment")
+	targetAttachment.Parent = targetPart
+
 	const weld = Instance.new("Weld")
 	weld.Name = "__CHRONO_ALIGN_WELD"
 	weld.Part0 = driverPart
@@ -62,8 +71,9 @@ const function Create(part: BasePart): AlignDriver
 	attachment.Parent = driverPart
 
 	const alignPosition = Instance.new("AlignPosition")
-	alignPosition.Mode = Enum.PositionAlignmentMode.OneAttachment
+	alignPosition.Mode = Enum.PositionAlignmentMode.TwoAttachment
 	alignPosition.Attachment0 = attachment
+	alignPosition.Attachment1 = targetAttachment
 
 	alignPosition.ApplyAtCenterOfMass = false
 	alignPosition.ReactionForceEnabled = false
@@ -76,7 +86,6 @@ const function Create(part: BasePart): AlignDriver
 	alignPosition.Responsiveness = MAX_RESPONSIVENESS
 
 	alignPosition.RigidityEnabled = true
-	alignPosition.Position = initCF.Position
 	alignPosition.Parent = driverPart
 
 	const alignOrientation = Instance.new("AlignOrientation")
@@ -99,13 +108,14 @@ const function Create(part: BasePart): AlignDriver
 		part = part,
 		container = container,
 		driverPart = driverPart,
+		targetPart = targetPart,
 		alignPosition = alignPosition,
 		alignOrientation = alignOrientation,
 	}
 end
 
 const function Update(driver: AlignDriver, cframe: CFrame)
-	driver.alignPosition.Position = cframe.Position
+	driver.targetPart.CFrame = cframe
 	driver.alignOrientation.CFrame = cframe.Rotation
 end
 
@@ -126,11 +136,9 @@ const function UpdateVelocity(
 	mode: Types.ESTIMATE_VELOCITY?
 )
 	driver.velocityMode = mode
-	if not mode then
-		return
-	end
-	const linear, angular, valid = Velocity.Estimate(entity, cframe, renderTime, mode ~= "LINEAR")
-	if valid then
+	const linear, angular, valid = Velocity.Estimate(entity, cframe, renderTime, mode == "ANGULAR" or mode == "BOTH")
+	driver.targetPart.AssemblyLinearVelocity = if valid then linear else Vector3.zero
+	if valid and (mode or linear ~= Vector3.zero) then
 		driver.velocity = linear
 		driver.angularVelocity = angular
 		table.insert(velocityUpdates, driver)
@@ -171,7 +179,12 @@ end
 const function ApplyVelocities()
 	for _, driver in velocityUpdates do
 		const mode = driver.velocityMode
-		if mode and driver.container.Parent then
+		if not driver.container.Parent then
+			continue
+		end
+
+		driver.targetPart.AssemblyLinearVelocity = Vector3.zero
+		if mode then
 			if mode ~= "ANGULAR" and driver.velocity then
 				driver.part.AssemblyLinearVelocity = driver.velocity
 			end
