@@ -290,7 +290,9 @@ const function Update()
 	UpdateHeartbeat()
 	UpdateClientClockRelay()
 
-	for _, player in Players:GetPlayers() do
+	const players = Players:GetPlayers()
+	Sender.ReplicateShared(players)
+	for _, player in players do
 		Sender.ReplicatePlayer(player)
 	end
 	Sender.EndFrame()

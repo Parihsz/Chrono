@@ -94,6 +94,10 @@ const function SetReplicationRule(
 	ruleById[id] = CompileRule(rule :: ReplicationRule)
 end
 
+const function HasRule(entity: Types.Entity): boolean
+	return ruleById[entity.id] ~= nil
+end
+
 const function Allows(entity: Types.Entity, viewer: Player): boolean
 	const fn = ruleById[entity.id]
 	if not fn then
@@ -121,6 +125,7 @@ end
 return {
 	SetReplicationRule = SetReplicationRule,
 	Allows = Allows,
+	_HasRule = HasRule,
 
 	Include = Include,
 	Exclude = Exclude,

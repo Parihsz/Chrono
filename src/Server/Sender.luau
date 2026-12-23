@@ -42,17 +42,22 @@ const function WriteTickerHeader(b: buffer, index: number, ticker: Types.Ticker,
 	return index
 end
 
-const function Flush(player, index: number, id, event: (RemoteEvent | UnreliableRemoteEvent)?)
+const function Flush(players: { Player }, index: number, id: string, event: RemoteEvent?)
 	const copy = buffer.create(index)
 	buffer.copy(copy, 0, BUFFER, 0, index)
 
-	const remote: any = event or UnreliableEvent
-	remote:FireClient(player, id, copy)
-	BytesSentPerSec += index
-	PacketsSentPerSec += 1
+	for _, player in players do
+		if event then
+			event:FireClient(player, id, copy)
+		else
+			UnreliableEvent:FireClient(player, id, copy)
+		end
+	end
+	BytesSentPerSec += index * #players
+	PacketsSentPerSec += #players
 end
 
-const function FlushClientOwned(player, buffersT: { [number]: { buffer } }, event: RemoteEvent?)
+const function FlushClientOwned(players: { Player }, buffersT: { [number]: { buffer } }, event: RemoteEvent?)
 	local index = 0
 
 	for time, buffers in buffersT do
@@ -68,7 +73,7 @@ const function FlushClientOwned(player, buffersT: { [number]: { buffer } }, even
 
 			if index + sizeOffset > MAX_BUFFER_SIZE then
 				buffer.writeu8(BUFFER, indexToWriteLength, length)
-				Flush(player, index, "O", event)
+				Flush(players, index, "O", event)
 				index = 0
 				buffer.writeu32(BUFFER, index, quantized)
 				index += 4
@@ -86,11 +91,11 @@ const function FlushClientOwned(player, buffersT: { [number]: { buffer } }, even
 	end
 
 	if index > 0 then
-		Flush(player, index, "O", event)
+		Flush(players, index, "O", event)
 	end
 end
 
-const function FlushEntities(player, buffers: BufferHolder, isHalf: boolean?, event: RemoteEvent?)
+const function FlushEntities(players: { Player }, buffers: BufferHolder, isHalf: boolean?, event: RemoteEvent?)
 	local index = 0
 	const BUFFER = BUFFER
 	for ticker, bufferT in buffers do
@@ -103,7 +108,7 @@ const function FlushEntities(player, buffers: BufferHolder, isHalf: boolean?, ev
 		for _, buf in bufferT do
 			if index + sizeOffset > MAX_BUFFER_SIZE then
 				buffer.writeu8(BUFFER, indexToWriteLength, length)
-				Flush(player, index, "X", event)
+				Flush(players, index, "X", event)
 				index = WriteTickerHeader(BUFFER, 0, ticker, isHalf)
 				indexToWriteLength = index
 				index += 1
@@ -119,7 +124,7 @@ const function FlushEntities(player, buffers: BufferHolder, isHalf: boolean?, ev
 	end
 
 	if index > 0 then
-		Flush(player, index, "X", event)
+		Flush(players, index, "X", event)
 	end
 end
 
@@ -130,6 +135,48 @@ const function AddBuffer(holder: BufferHolder, ticker: Types.Ticker, b: buffer)
 		holder[ticker] = bufferTable
 	end
 	table.insert(bufferTable, b)
+end
+
+type ServerBuffers = {
+	normal: BufferHolder,
+	half: BufferHolder,
+	normalStops: BufferHolder,
+	halfStops: BufferHolder,
+}
+
+const function NewServerBuffers(): ServerBuffers
+	return { normal = {}, half = {}, normalStops = {}, halfStops = {} }
+end
+
+const function AddServerOwned(buffers: ServerBuffers, entity: Types.Entity, isNormal: boolean)
+	const ticker = entity._ticker
+	if not (ticker and ticker.tickedFrame == Ticker.GetGlobalTick()) then
+		return
+	end
+
+	const isHalf = entity.isHalfTicked or not isNormal
+	const cframeBuffer = entity.cframeBuffer
+
+	if cframeBuffer and (entity._idleTicks or 0) > 0 then
+		AddBuffer(if isHalf then buffers.halfStops else buffers.normalStops, ticker, cframeBuffer)
+		return
+	end
+
+	if isHalf and not ticker.isHalf then
+		return
+	end
+
+	const toSend = if isHalf then cframeBuffer or entity._halfBuffer else cframeBuffer
+	if toSend then
+		AddBuffer(if isHalf then buffers.half else buffers.normal, ticker, toSend)
+	end
+end
+
+const function FlushServerOwned(players: { Player }, buffers: ServerBuffers)
+	FlushEntities(players, buffers.normal)
+	FlushEntities(players, buffers.half, true)
+	FlushEntities(players, buffers.normalStops, false, SafeReplicateEvent)
+	FlushEntities(players, buffers.halfStops, true, SafeReplicateEvent)
 end
 
 --//honestly tables should beeeee fine for nowww, could buffer it later if reallllly needed
@@ -183,18 +230,76 @@ const function GetEntityFullData(player: Player, entity: Types.Entity): Types.En
 end
 
 local active: { [Types.Entity]: true } = {}
+local activeCount = 0
 
 const function MarkActive(entity: Types.Entity)
-	active[entity] = true
+	if not active[entity] then
+		active[entity] = true
+		activeCount += 1
+	end
 end
 
 local activeCountFrames = 0
 const function EndFrame()
 	table.clear(active)
+	activeCount = 0
 	activeCountFrames += 1
 	if activeCountFrames % 1000 == 0 then
 		active = {}
 	end
+end
+
+const function GetLoadedPlayers(players: { Player }): { Player }
+	const loaded = {}
+	for _, player in players do
+		if EntityGrid.GetEntityHolder(player) then
+			table.insert(loaded, player)
+		end
+	end
+	return loaded
+end
+
+const function ReplicateShared(players: { Player })
+	const loaded = GetLoadedPlayers(players)
+	if activeCount == 0 or #loaded == 0 then
+		return
+	end
+	debug.profilebegin("ReplicateShared")
+
+	const buffers = NewServerBuffers()
+	for entity in active do
+		const isNormal = EntityGrid.GetSharedState(entity)
+		if isNormal == nil or not entity.isContextOwner or entity._changes then
+			continue
+		end
+
+		active[entity] = nil
+		activeCount -= 1
+		if not entity.paused and not entity.destroyed then
+			AddServerOwned(buffers, entity, isNormal)
+		end
+	end
+	FlushServerOwned(loaded, buffers)
+
+	debug.profileend()
+end
+
+const function SortById(a: Types.Entity, b: Types.Entity): boolean
+	return a.id < b.id
+end
+
+-- Copied because the EntityAdded and EntityRemoving signals can add to it
+const function GetPending(holder: Types.PlayerEntityHolder): { { Types.Entity } }
+	const states = holder._states
+	const normal, half, removed = {}, {}, {}
+	for entity in holder._pending do
+		const state = states[entity]
+		const list = if entity.destroyed or state == nil then removed elseif state then normal else half
+		table.insert(list, entity)
+	end
+	table.sort(normal, SortById)
+	table.sort(half, SortById)
+	return { normal, half, removed }
 end
 
 local playerReplicateTotal = 0
@@ -204,33 +309,46 @@ const function ReplicatePlayer(player: Player)
 	if not holder then
 		return
 	end
-	const listVersion = EntityGrid.GetListVersion()
-	const fullPass = holder._syncedVersion ~= listVersion
-	if not fullPass and next(active) == nil then
+	if activeCount == 0 and next(holder._pending) == nil then
 		return
 	end
 	debug.profilebegin("ReplicatePlayer")
-	const replicatedOLD = holder.REPLICATED -- Leftovers will be removed
-	const replicated = if fullPass then table.clone(replicatedOLD) else replicatedOLD
-	holder.REPLICATED = replicated
-	const lists: { [Types.Entity]: boolean } = if fullPass then {} else holder._lists :: any
+	const startTime = os.clock()
 
-	const holderEntityAdded = holder.EntityAdded
-	const holderEntityRemoving = holder.EntityRemoving
+	const states = holder._states
+	const replicated = holder.REPLICATED
 	const normal = holder.NORMAL
 	const half = holder.HALF
 
+	const added = {}
 	const toSendFull = {}
 	const toRemove = {}
 	const clientOwned = {}
 	const clientReliable = {}
 	const entityChanges = {}
-
-	const normalBuffers: BufferHolder = {}
-	const halfBuffers: BufferHolder = {}
-	const normalStops: BufferHolder = {}
-	const halfStops: BufferHolder = {}
+	const serverOwned = NewServerBuffers()
 	const frameTimeNow = Ticker.GetGlobalTick()
+
+	const function HandlePending(entity: Types.Entity)
+		const shouldReplicate = states[entity] ~= nil and not entity.destroyed
+		const isReplicated = replicated[entity] ~= nil
+		if shouldReplicate == isReplicated then
+			return
+		end
+
+		if shouldReplicate then
+			added[entity] = true
+			replicated[entity] = true
+			holder.EntityAdded:Fire(entity)
+			table.insert(toSendFull, GetEntityFullData(player, entity))
+		else
+			replicated[entity] = nil
+			holder.EntityRemoving:Fire(entity)
+			const id = entity._lastId or entity.id
+			--negative id is used to determin remove type
+			table.insert(toRemove, if entity.destroyed then id else -id)
+		end
+	end
 
 	const function HandleClientEntities(entity: Types.Entity, isNormal: boolean)
 		if entity.arriveFrame ~= frameTimeNow then -- (time will be the same during the same frame)
@@ -280,18 +398,8 @@ const function ReplicatePlayer(player: Player)
 	end
 
 	const function Handle(entity: Types.Entity, isNormal: boolean)
-		if entity.destroyed then
+		if entity.destroyed or added[entity] then
 			return
-		end
-		if fullPass then
-			lists[entity] = isNormal
-			replicated[entity] = true
-			if not replicatedOLD[entity] then
-				holderEntityAdded:Fire(entity)
-				table.insert(toSendFull, GetEntityFullData(player, entity))
-				return
-			end
-			replicatedOLD[entity] = nil
 		end
 		if entity._changes then
 			table.insert(entityChanges, entity._changes)
@@ -300,68 +408,44 @@ const function ReplicatePlayer(player: Player)
 			return
 		end
 
-		const isServerOwned = entity.isContextOwner
-		if not isServerOwned then
+		if entity.isContextOwner then
+			AddServerOwned(serverOwned, entity, isNormal)
+		else
 			HandleClientEntities(entity, isNormal)
-			return
-		end
-
-		const ticker = entity._ticker
-		if not (ticker and ticker.tickedFrame == frameTimeNow) then
-			return
-		end
-
-		const isHalf = entity.isHalfTicked or not isNormal
-		const cframeBuffer = entity.cframeBuffer
-
-		if cframeBuffer and (entity._idleTicks or 0) > 0 then
-			AddBuffer(isHalf and halfStops or normalStops, ticker, cframeBuffer)
-			return
-		end
-
-		if isHalf and not ticker.isHalf then
-			return
-		end
-
-		const toSend = if isHalf then cframeBuffer or entity._halfBuffer else cframeBuffer
-		if toSend then
-			AddBuffer(isHalf and halfBuffers or normalBuffers, ticker, toSend)
 		end
 	end
-	const startTime = os.clock()
-	if fullPass then
+
+	for _, group in GetPending(holder) do
+		for _, entity in group do
+			holder._pending[entity] = nil
+			HandlePending(entity)
+		end
+	end
+
+	if #normal + #half < activeCount then
 		for _, entity in normal do
-			Handle(entity, true)
+			if active[entity] then
+				Handle(entity, true)
+			end
 		end
 		for _, entity in half do
-			Handle(entity, false)
+			if active[entity] then
+				Handle(entity, false)
+			end
 		end
-
-		for entity, _ in replicatedOLD do
-			replicated[entity] = nil
-			holderEntityRemoving:Fire(entity)
-			const id = entity._lastId or entity.id
-			--negative id is used to determin remove type
-			table.insert(toRemove, if entity.destroyed then id else -id)
-		end
-		holder._lists = lists
-		holder._syncedVersion = listVersion
 	else
 		for entity in active do
-			const isNormal = lists[entity]
+			const isNormal = states[entity]
 			if isNormal ~= nil then
 				Handle(entity, isNormal)
 			end
 		end
 	end
 
-	FlushClientOwned(player, clientOwned)
-	FlushEntities(player, normalBuffers)
-	FlushEntities(player, halfBuffers, true)
-
-	FlushClientOwned(player, clientReliable, SafeReplicateEvent)
-	FlushEntities(player, normalStops, false, SafeReplicateEvent)
-	FlushEntities(player, halfStops, true, SafeReplicateEvent)
+	const players = { player }
+	FlushClientOwned(players, clientOwned)
+	FlushClientOwned(players, clientReliable, SafeReplicateEvent)
+	FlushServerOwned(players, serverOwned)
 
 	if #toRemove > 0 or #toSendFull > 0 or #entityChanges > 0 then
 		ReliableEvent:FireClient(player, toSendFull, toRemove, entityChanges)
@@ -390,6 +474,7 @@ if RunService:IsServer() then
 end
 
 return {
+	ReplicateShared = ReplicateShared,
 	ReplicatePlayer = ReplicatePlayer,
 	MarkActive = MarkActive,
 	EndFrame = EndFrame,

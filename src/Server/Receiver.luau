@@ -110,12 +110,20 @@ const function DeserializeEntityPacket(b: buffer, index: number): (number, CFram
 	return id, cframe, index, isTeleport, isStop
 end
 
+const MaxThroughput: { [Player]: number } = {}
+
 const function CalculateMaxThroughputForPlayer(player: Player): number
+	const cached = MaxThroughput[player]
+	if cached then
+		return cached
+	end
 	local numberOfEntities = 0
 	for _ in (Holder._clientOwned[player] or {}) :: any do
 		numberOfEntities += 1
 	end
-	return BASE_MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER + numberOfEntities * (FULL_BYTES + 3)
+	const maxBytes = BASE_MAX_TOTAL_BYTES_PER_FRAME_PER_PLAYER + numberOfEntities * (FULL_BYTES + 3)
+	MaxThroughput[player] = maxBytes
+	return maxBytes
 end
 
 const function HandleEntity(
@@ -140,9 +148,8 @@ const function HandleEntity(
 	end
 
 	const teleportTime = entity._teleport
-	const ping = math.max(player:GetNetworkPing(), 0) + 0.05
-
-	const withinTeleportThreshold = teleportTime and os.clock() - teleportTime < (BASE_TELEPORT_TIME_THRESHOLD + ping)
+	const withinTeleportThreshold = teleportTime
+		and os.clock() - teleportTime < BASE_TELEPORT_TIME_THRESHOLD + math.max(player:GetNetworkPing(), 0) + 0.05
 	if isTeleport then
 		if withinTeleportThreshold then
 			entity._teleport = nil
@@ -310,6 +317,7 @@ if RunService:IsServer() then
 		table.clear(DroppedSends)
 		table.clear(MaxBytesFor)
 		table.clear(TotalBytes)
+		table.clear(MaxThroughput)
 
 		if os.clock() - lastByteCheckTime > 1 then
 			Stats.BYTES_RECEIVED_PER_SEC = BytesReceived

@@ -84,13 +84,27 @@ export type PlayerEntityHolder = {
 	PLAYER: Player,
 	HALF: { Entity },
 	NORMAL: { Entity },
-	_TEMP_HALF: { Entity },
-	_TEMP_NORMAL: { Entity },
 	REPLICATED: { [Entity]: true },
 	EntityAdded: Signal<(Entity) -> (), Entity>,
 	EntityRemoving: Signal<(Entity) -> (), Entity>,
-	_syncedVersion: number?,
-	_lists: { [Entity]: boolean }?,
+	_position: vector,
+	_passPosition: vector?, -- where they were when the current grid pass started
+	_states: { [Entity]: boolean }, -- true if it is in NORMAL, false if it is in HALF
+	_indexes: { [Entity]: number },
+	_pending: { [Entity]: true },
+}
+
+export type EntityGridState = {
+	normalCount: number,
+	halfCount: number,
+	addedFrame: number?,
+	nearby: { PlayerEntityHolder },
+
+	holders: { PlayerEntityHolder }?,
+	normalTickDistance: number?,
+	halfTickDistance: number?,
+	owner: Player?,
+	leavesRange: boolean?,
 }
 
 export type MODEL_REPLICATION_MODE = "NATIVE" | "NATIVE_WITH_LOCK" | "CUSTOM"
@@ -314,6 +328,7 @@ export type Entity = {
 	_halfBuffer: buffer?, -- serialized cframe for half rate
 	arriveFrame: number?, -- tick a client owned update arrived on
 	_halfTime: number?, -- owner timestamp of the last update relayed at half rate
+	_grid: EntityGridState?,
 
 	-- Interpolation (Client)
 	interpolation: boolean,
