@@ -222,7 +222,7 @@ const function UpdateTickers()
 		if Ticker.CheckUpdate(ticker) then
 			const useFull = ticker.config.FULL_ROTATION == true
 			const isHalfTick = ticker.isHalf
-			for _, object in ticker.objects do
+			for _, object in table.clone(ticker.objects) do
 				CheckEntity(object, ticker, useFull, isHalfTick)
 				if object.isContextOwner and (object.cframeBuffer or object._halfBuffer) then
 					Sender.MarkActive(object)
