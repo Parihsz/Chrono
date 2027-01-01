@@ -26,6 +26,9 @@ local INDEX = 0
 
 const TAU = math.pi * 2
 
+const CHECK_RATE = 1 / 60
+local nextCheck = 0
+
 local clock = 0
 local hasTeleport = false
 local hasStop = false
@@ -169,11 +172,16 @@ const function CheckEntity(entity: Types.Entity)
 
 	const now = clock
 	const nextSend = entity._nextSend or 0
-	if not Ticker._ShouldTick(nextSend, now, tickRate) then
+	if now < nextSend - CHECK_RATE * 0.1 then
 		return
 	end
 
-	entity._nextSend = Ticker._GetNextTick(nextSend, now, tickRate)
+	local following = nextSend + tickRate
+	if now >= following + tickRate then
+		following = (now // tickRate + 1) * tickRate
+	end
+	entity._nextSend = following
+
 	const lastTime = entity.lastReplicatedTime or 0
 	const difference = now - lastTime
 	const tickDt = now - (entity._lastCheck or lastTime)
@@ -212,6 +220,20 @@ end
 
 const function Update()
 	clock = os.clock()
+
+	-- limits updates to sixty times a second
+	-- server only receives at sixty times a second anyways
+	-- so it just prevents bandwidth from piling up
+	-- especially supposing roblox sends both IP, UDP, and Ethernet headers
+	-- for every remote call in the same frame (not just the remote overhead!)
+
+	if not Ticker._ShouldTick(nextCheck, clock, CHECK_RATE) then
+		return
+	end
+	
+	const following = nextCheck + CHECK_RATE
+	nextCheck = if clock >= following + CHECK_RATE then clock + CHECK_RATE else following
+
 	for entity in PlayerEntities do
 		if entity.destroyed then
 			PlayerEntities[entity] = nil
