@@ -228,7 +228,7 @@ const function Update()
 		return
 	end
 	
-	local following = nextCheck + CHECK_RATE
+	const following = nextCheck + CHECK_RATE
 	nextCheck = if clock >= following + CHECK_RATE then clock + CHECK_RATE else following
 
 	for entity in PlayerEntities do
