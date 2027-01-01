@@ -172,12 +172,15 @@ const function CheckEntity(entity: Types.Entity)
 
 	const now = clock
 	const nextSend = entity._nextSend or 0
-	if not Ticker._ShouldTick(nextSend, now, tickRate) then
+	if now < nextSend - CHECK_RATE * 0.1 then
 		return
 	end
 
-	const following = nextSend + tickRate
-	entity._nextSend = if now >= following + tickRate then now + tickRate else following
+	local following = nextSend + tickRate
+	if now >= following + tickRate then
+		following = (now // tickRate + 1) * tickRate
+	end
+	entity._nextSend = following
 
 	const lastTime = entity.lastReplicatedTime or 0
 	const difference = now - lastTime
