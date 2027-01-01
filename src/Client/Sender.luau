@@ -26,6 +26,8 @@ local INDEX = 0
 
 const TAU = math.pi * 2
 
+const remoteHz = 1/60
+
 local clock = 0
 local hasTeleport = false
 local hasStop = false
@@ -211,6 +213,10 @@ const function CheckEntity(entity: Types.Entity)
 end
 
 const function Update()
+	if os.clock() - clock < remoteHz then 
+		return 
+	end
+	
 	clock = os.clock()
 	for entity in PlayerEntities do
 		if entity.destroyed then
